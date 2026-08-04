@@ -1,0 +1,41 @@
+name: Build & Deploy (config-service)
+
+# Standardized PR build + deploy-to-staging pipeline.
+# Scaffolded by the Cortex "Migrate to GitHub Actions" workflow.
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: make build
+
+      - name: Test
+        run: make test
+
+  deploy:
+    name: Deploy to staging
+    needs: build
+    # Only deploy on merge to main, never on the PR itself
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy
+        run: ./scripts/deploy.sh staging
